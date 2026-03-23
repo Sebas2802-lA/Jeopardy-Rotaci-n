@@ -1,1 +1,0 @@
-# Jeopardy-Rotaci-n
