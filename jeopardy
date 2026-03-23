@@ -51,4 +51,273 @@ h2 { text-align: center; font-size: 13px; color: #b07070; margin-bottom: 0.8rem;
 <body>
 
 <h1>🩺 HERIDAS Y ABSCESOS</h1>
-<h2>JE
+<h2>JEOPARDY MICROBIOLOGÍA</h2>
+
+<div class="scoreboard">
+  <div class="score-card">
+    <div class="score-name"><input id="name0" value="Equipo 1" /></div>
+    <div class="score-pts" id="pts0">0</div>
+    <div class="score-btns">
+      <button class="btn-plus" onclick="addPts(0,1)">+</button>
+      <button class="btn-minus" onclick="addPts(0,-1)">−</button>
+    </div>
+  </div>
+  <div class="score-card">
+    <div class="score-name"><input id="name1" value="Equipo 2" /></div>
+    <div class="score-pts" id="pts1">0</div>
+    <div class="score-btns">
+      <button class="btn-plus" onclick="addPts(1,1)">+</button>
+      <button class="btn-minus" onclick="addPts(1,-1)">−</button>
+    </div>
+  </div>
+</div>
+
+<div class="board" id="board"></div>
+
+<div class="overlay" id="overlay">
+  <div class="modal-box">
+    <div class="modal-pts" id="m-pts"></div>
+    <div class="modal-cat" id="m-cat"></div>
+    <div class="modal-q" id="m-q"></div>
+    <div class="timer-bar-wrap"><div class="timer-bar" id="timer-bar"></div></div>
+    <div class="answer-toggle">
+      <button onclick="toggleAnswer()">💡 Ver respuesta</button>
+      <div class="answer-box" id="answer-box"></div>
+    </div>
+    <br>
+    <div class="modal-actions">
+      <button class="btn-correct" onclick="award(0)">✅ <span id="n0">Equipo 1</span></button>
+      <button class="btn-correct" onclick="award(1)">✅ <span id="n1">Equipo 2</span></button>
+      <button class="btn-skip" onclick="closeModal()">⏭ Saltar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const cats = [
+  { name: "La Piel y\nHeridas", cls: "col1" },
+  { name: "Clasificación\nde Infecciones", cls: "col2" },
+  { name: "Toma de\nMuestras", cls: "col3" },
+  { name: "Siembra\ny Cultivos", cls: "col4" }
+];
+
+const questions = {
+  piel: [
+    {
+      pts: 100,
+      q: "¿Cuáles son las 3 capas de la piel, de más superficial a más profunda?",
+      a: "Epidermis → Dermis → Hipodermis (tejido subcutáneo)"
+    },
+    {
+      pts: 200,
+      q: "¿Qué tipo de herida es una quemadura: aguda o crónica? ¿Y una úlcera diabética?",
+      a: "Quemadura → Aguda (daño externo súbito). Úlcera diabética → Crónica (condición predisponente que compromete la cicatrización)"
+    },
+    {
+      pts: 300,
+      q: "¿Por qué las heridas crónicas tienen mayor dificultad para cicatrizar?",
+      a: "Porque condiciones como diabetes e insuficiencia vascular comprometen la capacidad de cicatrización del tejido"
+    },
+    {
+      pts: 400,
+      q: "¿Cuál es la función principal de la piel como barrera inmune y qué ocurre cuando se rompe esa barrera?",
+      a: "La piel es la barrera inmune primaria expuesta. Al romperse (herida), se crea una puerta de entrada para microorganismos (MO)"
+    }
+  ],
+  infecciones: [
+    {
+      pts: 100,
+      q: "¿Cuáles son los 2 microorganismos piógenos más frecuentes en infecciones primarias de piel?",
+      a: "Staphylococcus aureus y Streptococcus pyogenes"
+    },
+    {
+      pts: 200,
+      q: "¿Qué microorganismo es el principal agente del forúnculo y del impétigo?",
+      a: "Forúnculo: S. aureus (único agente). Impétigo: S. aureus y S. pyogenes"
+    },
+    {
+      pts: 300,
+      q: "¿Qué microorganismos se asocian a infecciones por mordedura animal? Nombra al menos 3.",
+      a: "S. aureus, Pasteurella multocida, Capnocytophaga canimorsus, Eikenella corrodens, Bacteroides spp., Peptostreptococcus spp."
+    },
+    {
+      pts: 400,
+      q: "¿Qué diferencia hay entre una infección primaria y una secundaria de piel? Da ejemplos de cada una.",
+      a: "Primaria: sin entrada evidente (celulitis, foliculitis, erisipela) — piógenas, purulentas. Secundaria: sobre lesiones preexistentes (úlceras) — generalmente polimicrobianas"
+    }
+  ],
+  muestras: [
+    {
+      pts: 100,
+      q: "¿Cuál es el método de toma de muestra preferido para un absceso cerrado?",
+      a: "Aspiración con aguja y jeringa (luego de desinfectar). Los hisopos NO son recomendados."
+    },
+    {
+      pts: 200,
+      q: "Menciona 3 tipos de muestras clínicas INADECUADAS para cultivo de heridas.",
+      a: "Pus, lesiones secas o con costras, hisopos de quemaduras, biopsias en formaldehído, muestras superficiales de úlceras"
+    },
+    {
+      pts: 300,
+      q: "¿De dónde se debe tomar la muestra en una lesión abierta y por qué NO se toma del exudado?",
+      a: "De los márgenes y profundidad de la herida. El exudado/pus no es representativo de la infección real y puede reflejar contaminación superficial."
+    },
+    {
+      pts: 400,
+      q: "¿Cuáles son los tiempos máximos de transporte para: hisopos, aspirados y biopsias?",
+      a: "Hisopos: en medio de transporte a 25°C, máximo 8 horas. Aspirados: hasta 2 horas a 25°C (si no, inocular inmediatamente). Biopsias: máximo 2 horas a temperatura ambiente."
+    }
+  ],
+  siembra: [
+    {
+      pts: 100,
+      q: "¿En qué medios se siembra un hisopo con medio de transporte?",
+      a: "Agotamiento en ASC (agar sangre) y MKL (MacConkey), también en CHO (chocolate). Se realiza tinción Gram."
+    },
+    {
+      pts: 200,
+      q: "¿Cuándo se sospecha contaminación en un cultivo según el número de microorganismos y la tinción de Gram?",
+      a: "Sospecha de contaminación si hay >3 microorganismos. En Gram: células epiteliales > leucocitos indica muestra contaminada."
+    },
+    {
+      pts: 300,
+      q: "¿Cómo se procesa un fragmento de piel quemada para siembra cuantitativa?",
+      a: "Pesar 0.5 g en balanza analítica, agregar 2-5 mL de SS y triturar. Sembrar en ASC con diluciones 10⁻¹, 10⁻², 10⁻³ (0.1, 0.01, 0.001 mL). Incubar 24-72 horas. También sembrar para anaerobios (TIO)."
+    },
+    {
+      pts: 400,
+      q: "Explica el flujo de trabajo: ¿qué se hace si la placa es negativa pero el TIO es positivo?",
+      a: "Si Placa (-) y TIO (+): se realiza tinción Gram del TIO y se resiembra en ASC y MKL. Luego se evalúan las colonias resultantes para ID + Antibiograma."
+    }
+  ]
+};
+
+const keys = ["piel","infecciones","muestras","siembra"];
+const scores = [0, 0];
+let currentPts = 0;
+let currentAnswer = "";
+let timerInterval = null;
+
+const board = document.getElementById("board");
+cats.forEach((cat, ci) => {
+  const h = document.createElement("div");
+  h.className = `cat-header ${cat.cls}`;
+  h.textContent = cat.name;
+  board.appendChild(h);
+});
+
+for (let row = 0; row < 4; row++) {
+  keys.forEach((key, ci) => {
+    const q = questions[key][row];
+    const cell = document.createElement("div");
+    cell.className = `cell ${cats[ci].cls}`;
+    cell.textContent = q.pts;
+    cell.addEventListener("click", function() {
+      if (this.classList.contains("used")) return;
+      this.classList.add("used");
+      openModal(cats[ci].name.replace("\n"," "), q.pts, q.q, q.a);
+    });
+    board.appendChild(cell);
+  });
+}
+
+function addPts(team, dir) {
+  scores[team] += currentPts * dir || 100 * dir;
+  if (scores[team] < 0) scores[team] = 0;
+  document.getElementById("pts" + team).textContent = scores[team];
+}
+
+function openModal(cat, pts, q, a) {
+  currentPts = pts;
+  currentAnswer = a;
+  document.getElementById("m-pts").textContent = pts + " puntos";
+  document.getElementById("m-cat").textContent = cat;
+  document.getElementById("m-q").textContent = q;
+  document.getElementById("n0").textContent = document.getElementById("name0").value || "Equipo 1";
+  document.getElementById("n1").textContent = document.getElementById("name1").value || "Equipo 2";
+  const ab = document.getElementById("answer-box");
+  ab.textContent = a;
+  ab.classList.remove("visible");
+  document.getElementById("overlay").classList.add("active");
+  playSound("open");
+  startTimer(40);
+}
+
+function toggleAnswer() {
+  const ab = document.getElementById("answer-box");
+  ab.classList.toggle("visible");
+}
+
+function award(team) {
+  scores[team] += currentPts;
+  document.getElementById("pts" + team).textContent = scores[team];
+  playSound("correct");
+  closeModal();
+}
+
+function closeModal() {
+  clearInterval(timerInterval);
+  document.getElementById("overlay").classList.remove("active");
+  const bar = document.getElementById("timer-bar");
+  bar.style.transition = "none";
+  bar.style.width = "100%";
+  bar.style.background = "#2ecc71";
+}
+
+function startTimer(secs) {
+  clearInterval(timerInterval);
+  const bar = document.getElementById("timer-bar");
+  bar.style.transition = "none";
+  bar.style.width = "100%";
+  bar.style.background = "#2ecc71";
+  let remaining = secs;
+  setTimeout(() => {
+    timerInterval = setInterval(() => {
+      remaining--;
+      const pct = (remaining / secs) * 100;
+      bar.style.transition = "width 1s linear, background 0.5s";
+      bar.style.width = pct + "%";
+      if (pct < 40) bar.style.background = "#e74c3c";
+      else if (pct < 70) bar.style.background = "#f39c12";
+      if (remaining <= 0) {
+        clearInterval(timerInterval);
+        playSound("timeup");
+      }
+    }, 1000);
+  }, 50);
+}
+
+const audioCtx = typeof AudioContext !== "undefined" ? new AudioContext() : null;
+function playSound(type) {
+  if (!audioCtx) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.connect(g); g.connect(audioCtx.destination);
+  if (type === "open") {
+    o.frequency.setValueAtTime(523, audioCtx.currentTime);
+    o.frequency.setValueAtTime(659, audioCtx.currentTime + 0.1);
+    o.frequency.setValueAtTime(784, audioCtx.currentTime + 0.2);
+    g.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+    o.start(); o.stop(audioCtx.currentTime + 0.5);
+  } else if (type === "correct") {
+    o.frequency.setValueAtTime(784, audioCtx.currentTime);
+    o.frequency.setValueAtTime(1047, audioCtx.currentTime + 0.15);
+    g.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+    o.start(); o.stop(audioCtx.currentTime + 0.4);
+  } else if (type === "timeup") {
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(200, audioCtx.currentTime);
+    g.gain.setValueAtTime(0.2, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+    o.start(); o.stop(audioCtx.currentTime + 0.6);
+  }
+}
+
+document.getElementById("overlay").addEventListener("click", function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>
